@@ -80,7 +80,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "url": "{{base_url}}/tasks",
-            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Publier la démo #02\",\n  \"description\": \"Expliquer les jetons simplement\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Publier la démo #04\",\n  \"description\": \"Expliquer les filtres simplement\",\n  \"priority\": \"urgent\",\n  \"status\": \"in_progress\",\n  \"due_date\": \"2026-12-31\"\n}" }
           }
         },
         {
@@ -108,7 +108,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "url": "{{base_url}}/tasks/2",
-            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Authentification terminée\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Authentification terminée\",\n  \"priority\": \"low\"\n}" }
           }
         },
         {
@@ -180,6 +180,79 @@
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": "{{base_url}}/tasks/999"
+          }
+        },
+        {
+          "name": "Priorité inconnue (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/tasks",
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Test\",\n  \"priority\": \"super-urgente\",\n  \"due_date\": \"31/12/2026\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Filtres et pagination (démo #04)",
+      "item": [
+        {
+          "name": "Page 1 : les 10 premières (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/tasks"
+          }
+        },
+        {
+          "name": "Page 2 (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/tasks?page=2"
+          }
+        },
+        {
+          "name": "Tâches en cours (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/tasks?status=in_progress"
+          }
+        },
+        {
+          "name": "Urgentes ET en retard (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/tasks?priority=urgent&overdue=1"
+          }
+        },
+        {
+          "name": "Rechercher « linkedin » (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/tasks?search=linkedin"
+          }
+        },
+        {
+          "name": "Trier par date limite, 5 par page (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/tasks?sort=due_date&per_page=5"
+          }
+        },
+        {
+          "name": "Statut inconnu (422)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/tasks?status=fini"
           }
         }
       ]

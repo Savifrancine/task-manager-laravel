@@ -9,6 +9,7 @@
 | **#01** | API CRUD | Migrations, Eloquent, contrôleur, routes, validation, codes HTTP, tests |
 | **#02** | Authentification | Laravel Sanctum, jetons, relations, Policies, 401 vs 403 |
 | **#03** | Docker | Image, conteneur, Dockerfile, docker-compose, volumes, ports |
+| **#04** | Priorités, filtres, pagination | Enums PHP, migration de données, scopes, `when()`, pagination |
 
 ## Démarrage rapide avec Docker (démo #03)
 
@@ -55,6 +56,43 @@ Les ports 8080 et 3307 sont choisis pour **ne pas entrer en conflit** avec `php 
 | [`docker/.env.docker`](docker/.env.docker) | Configuration de l'API dans Docker |
 | [`.dockerignore`](.dockerignore) | Ce qui n'entre pas dans l'image (`.env`, `vendor`…) |
 
+## Filtres et pagination (démo #04)
+
+Chaque tâche a maintenant une **priorité**, un **statut** et une **date limite** facultative :
+
+| Champ | Valeurs possibles | Par défaut |
+|---|---|---|
+| `priority` | `low` (basse) · `medium` (moyenne) · `urgent` (urgente) | `medium` |
+| `status` | `todo` (pas commencée) · `in_progress` (en cours) · `done` (terminée) | `todo` |
+| `due_date` | une date au format `2026-12-31`, ou `null` | `null` |
+| `is_overdue` | calculé par l'API : date passée **et** tâche non terminée | — |
+
+La liste `GET /api/tasks` accepte des filtres, que l'on peut combiner :
+
+| Paramètre | Exemple | Effet |
+|---|---|---|
+| `status` | `?status=in_progress` | Seulement les tâches en cours |
+| `priority` | `?priority=urgent` | Seulement les urgentes |
+| `overdue` | `?overdue=1` | Seulement les tâches en retard |
+| `search` | `?search=linkedin` | Le mot dans le titre ou la description |
+| `sort` | `?sort=due_date` | La date limite la plus proche d'abord (par défaut : les plus récentes) |
+| `page` / `per_page` | `?page=2&per_page=5` | Pagination : 10 par page par défaut, 50 au maximum |
+
+La réponse est **paginée** : les tâches sont dans `data`, accompagnées des informations pour naviguer :
+
+```json
+{
+  "current_page": 1,
+  "data": [ { "id": 3, "title": "Préparer mon post LinkedIn", "priority": "urgent", "status": "in_progress", "due_date": "2026-12-04", "is_overdue": false } ],
+  "last_page": 2,
+  "next_page_url": "http://127.0.0.1:8080/api/tasks?page=2",
+  "per_page": 10,
+  "total": 12
+}
+```
+
+> ⚠️ Changement par rapport aux démos #01 à #03 : le champ `completed` (vrai/faux) est remplacé par `status`. La migration convertit les anciennes données : une tâche terminée devient `done`.
+
 ## Le principe de l'authentification (démo #02)
 
 ```
@@ -95,7 +133,7 @@ Les ports 8080 et 3307 sont choisis pour **ne pas entrer en conflit** avec `php 
 
 | Méthode | URL | Action | Succès |
 |---|---|---|---|
-| `GET` | `/api/tasks` | Lister **mes** tâches | 200 |
+| `GET` | `/api/tasks` | Lister **mes** tâches (filtres et pagination, voir plus haut) | 200 |
 | `POST` | `/api/tasks` | Créer une tâche | 201 |
 | `GET` | `/api/tasks/{id}` | Afficher une tâche | 200 |
 | `PUT/PATCH` | `/api/tasks/{id}` | Modifier une tâche | 200 |
@@ -111,6 +149,7 @@ Les ports 8080 et 3307 sont choisis pour **ne pas entrer en conflit** avec `php 
 | `403` | La tâche appartient à un autre utilisateur | `Cette tâche ne vous appartient pas.` |
 | `404` | La tâche n'existe pas | `Ressource introuvable.` |
 | `422` | Données invalides | `Le champ titre est obligatoire.` |
+| `422` | Priorité, statut ou filtre inconnu | `La valeur du champ priorité est invalide.` |
 
 ## Installation sans Docker
 
@@ -146,12 +185,12 @@ Comptes de démonstration (mot de passe `password123`) :
 
 | E-mail | Tâches |
 |---|---|
-| `francine@example.com` | 3 tâches (id 1 à 3) |
+| `francine@example.com` | 12 tâches variées (id 1 à 3, puis 5 à 13), dont 3 en retard |
 | `alex@example.com` | 1 tâche privée (id 4), pour tester le `403` |
 
 ## Tester
 
-**Tests automatisés** : 17 tests (base SQLite en mémoire, la base MySQL n'est pas touchée) :
+**Tests automatisés** : 30 tests (base SQLite en mémoire, la base MySQL n'est pas touchée) :
 
 ```bash
 php artisan test
@@ -167,6 +206,7 @@ php artisan test
 |---|---|
 | [`app/Http/Controllers/Api/AuthController.php`](app/Http/Controllers/Api/AuthController.php) | Inscription, connexion, déconnexion |
 | [`app/Http/Controllers/Api/TaskController.php`](app/Http/Controllers/Api/TaskController.php) | La logique de chaque endpoint de tâches |
+| [`app/Enums/`](app/Enums) | Les valeurs autorisées pour la priorité et le statut |
 | [`app/Policies/TaskPolicy.php`](app/Policies/TaskPolicy.php) | La règle « seul le propriétaire peut agir » |
 | [`app/Models/User.php`](app/Models/User.php) · [`Task.php`](app/Models/Task.php) | Les modèles et leur relation (un utilisateur → plusieurs tâches) |
 | [`routes/api.php`](routes/api.php) | Routes publiques et routes protégées |
@@ -174,7 +214,7 @@ php artisan test
 | [`database/migrations/`](database/migrations) | Historique de la base, dont l'ajout de `user_id` |
 | [`database/seeders/DatabaseSeeder.php`](database/seeders/DatabaseSeeder.php) | Données de démonstration |
 | [`lang/fr/validation.php`](lang/fr/validation.php) | Messages de validation en français |
-| [`tests/Feature/`](tests/Feature) | Tests de l'authentification et des tâches |
+| [`tests/Feature/`](tests/Feature) | Tests de l'authentification, des tâches, des filtres et de la pagination |
 
 ## Démo #01 — Aperçu
 
@@ -186,5 +226,8 @@ php artisan test
 
 ## Pistes d'évolution
 
-- Priorités et dates limites
-- Pagination et filtres (`?completed=true`)
+La suite de la série : transformer cette API en **application complète**.
+
+- Une interface web : connexion, liste des tâches, formulaires
+- Un tableau de bord : nombre de tâches, terminées, en retard
+- La mise en ligne

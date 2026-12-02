@@ -48,7 +48,7 @@ class TaskApiTest extends TestCase
 
         $this->getJson('/api/tasks')
             ->assertOk()          // 200
-            ->assertJsonCount(2);
+            ->assertJsonCount(2, 'data'); // la liste est dans "data" (pagination)
     }
 
     public function test_on_peut_creer_une_tache(): void
@@ -60,7 +60,10 @@ class TaskApiTest extends TestCase
             ->assertCreated()     // 201
             ->assertJson([
                 'title' => 'Apprendre Laravel',
-                'completed' => false, // booléen, pas 0
+                'priority' => 'medium', // valeurs par défaut
+                'status' => 'todo',
+                'due_date' => null,
+                'is_overdue' => false,
                 'user_id' => $this->user->id, // propriétaire = utilisateur connecté
             ]);
 
@@ -109,7 +112,7 @@ class TaskApiTest extends TestCase
 
         $this->patchJson("/api/tasks/{$task->id}/complete")
             ->assertOk()
-            ->assertJson(['completed' => true]);
+            ->assertJson(['status' => 'done']);
     }
 
     public function test_on_peut_supprimer_sa_tache(): void
@@ -132,7 +135,7 @@ class TaskApiTest extends TestCase
 
         $this->getJson('/api/tasks')
             ->assertOk()
-            ->assertJsonCount(1)
+            ->assertJsonCount(1, 'data')
             ->assertJsonFragment(['title' => 'La mienne'])
             ->assertJsonMissing(['title' => 'Celle d\'un autre']);
     }
@@ -149,6 +152,6 @@ class TaskApiTest extends TestCase
         $this->deleteJson("/api/tasks/{$tacheDunAutre->id}")->assertForbidden();
 
         // La tâche est intacte en base
-        $this->assertDatabaseHas('tasks', ['id' => $tacheDunAutre->id, 'title' => 'Privée', 'completed' => false]);
+        $this->assertDatabaseHas('tasks', ['id' => $tacheDunAutre->id, 'title' => 'Privée', 'status' => 'todo']);
     }
 }
