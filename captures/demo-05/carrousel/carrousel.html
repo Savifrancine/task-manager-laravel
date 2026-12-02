@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Carrousel interface Vue.js</title>
+<style>
+  @page { size: 1080px 1350px; margin: 0; }
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --line: #2a313c;
+    --text: #e6edf3;
+    --muted: #9da7b3;
+    --red: #ff2d20;
+    --green: #3fb950;
+    --blue: #58a6ff;
+    --yellow: #f2cc60;
+    --purple: #d2a8ff;
+    --orange: #ffa657;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .slide {
+    width: 1080px; height: 1350px;
+    padding: 90px 80px 120px;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; gap: 36px;
+    page-break-after: always; break-after: page;
+    background:
+      radial-gradient(900px 500px at 110% -10%, rgba(255,45,32,.16), transparent 60%),
+      var(--bg);
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+
+  /* Pied de page */
+  .foot {
+    position: absolute; left: 80px; right: 80px; bottom: 50px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 24px; color: var(--muted);
+  }
+  .foot b { color: var(--text); font-weight: 600; }
+  .foot .next { color: var(--red); font-weight: 700; }
+
+  /* Typo */
+  .kicker { font-size: 24px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+  h1 { font-size: 92px; line-height: 1.02; font-weight: 800; letter-spacing: -.02em; }
+  h2 { font-size: 62px; line-height: 1.08; font-weight: 800; letter-spacing: -.015em; }
+  .lead { font-size: 34px; line-height: 1.4; color: var(--muted); }
+  .lead b, p b { color: var(--text); }
+  p { font-size: 30px; line-height: 1.45; color: var(--muted); }
+  .red { color: var(--red); } .green { color: var(--green); }
+
+  /* Composants */
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 32px 36px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 14px; }
+  .chip { font-size: 26px; font-weight: 600; padding: 12px 24px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); }
+  .tip { font-size: 28px; line-height: 1.4; color: var(--text); border-left: 6px solid var(--red); padding: 18px 28px; background: rgba(255,45,32,.08); border-radius: 0 16px 16px 0; }
+  .tip.ok { border-color: var(--green); background: rgba(63,185,80,.08); }
+
+  /* Code */
+  pre {
+    font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+    font-size: 26px; line-height: 1.5;
+    background: #010409; border: 2px solid var(--line); border-radius: 20px;
+    padding: 28px 32px; white-space: pre; color: var(--text);
+  }
+  /* Pas de ligatures : "->" et "=>" doivent rester tels qu'on les tape */
+  pre, code, .verb, .msg { font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
+  pre .file { display: block; font-size: 20px; color: var(--muted); margin-bottom: 12px; font-family: "Segoe UI", sans-serif; }
+  .k { color: #ff7b72; } .s { color: #a5d6ff; } .f { color: var(--purple); }
+  .c { color: #8b949e; } .v { color: var(--orange); } .n { color: #79c0ff; }
+
+  /* Captures */
+  .shot { width: 100%; border-radius: 18px; border: 2px solid var(--line); display: block; }
+  .label { font-size: 22px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: -20px; }
+
+  /* Verbes HTTP */
+  .verb { display: inline-block; min-width: 150px; font-family: "Cascadia Code", Consolas, monospace; font-weight: 700; font-size: 26px; }
+  .GET { color: var(--green); } .POST { color: var(--yellow); } .PUT { color: var(--blue); }
+  .PATCH { color: var(--purple); } .DELETE { color: var(--red); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 27px; }
+  td { padding: 17px 20px; border-bottom: 2px solid var(--line); }
+  td code { font-family: "Cascadia Code", Consolas, monospace; font-size: 25px; }
+  td:last-child { color: var(--muted); }
+
+  /* Schéma API */
+  .flow { display: flex; align-items: center; gap: 16px; }
+  .node { flex: 1; text-align: center; padding: 30px 14px; border-radius: 22px; border: 2px solid var(--line); background: var(--card); }
+  .node .ico { font-size: 56px; }
+  .node .t { font-size: 30px; font-weight: 700; margin-top: 8px; }
+  .node .d { font-size: 22px; color: var(--muted); margin-top: 4px; }
+  .node.hl { border-color: var(--red); }
+  .arrow { font-size: 44px; color: var(--muted); }
+  .msg { display: flex; justify-content: space-between; gap: 20px; font-family: "Cascadia Code", Consolas, monospace; font-size: 24px; }
+  .msg div { flex: 1; padding: 18px 22px; border-radius: 16px; background: #010409; border: 2px solid var(--line); }
+
+  /* Étapes MVC */
+  .steps { display: flex; flex-direction: column; gap: 18px; }
+  .step { display: flex; align-items: center; gap: 28px; }
+  .num { flex: none; width: 72px; height: 72px; border-radius: 50%; background: var(--red); color: #fff; font-size: 34px; font-weight: 800; display: grid; place-items: center; }
+  .step .card { flex: 1; padding: 22px 30px; }
+  .step .t { font-size: 32px; font-weight: 700; }
+  .step .t code { font-family: "Cascadia Code", Consolas, monospace; font-size: 24px; color: var(--muted); font-weight: 400; margin-left: 10px; }
+  .step .d { font-size: 25px; color: var(--muted); margin-top: 4px; }
+  .down { margin-left: 22px; font-size: 30px; color: var(--muted); line-height: .6; }
+
+  .lessons { display: flex; flex-direction: column; gap: 30px; margin-top: 20px; }
+  .lesson { display: flex; gap: 30px; align-items: center; }
+  .lesson > div:last-child { flex: 1; }
+  .lesson .num { width: 88px; height: 88px; font-size: 42px; }
+  .lesson .t { font-size: 40px; font-weight: 700; line-height: 1.2; }
+  .lesson .d { font-size: 30px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+  .cta { display: flex; flex-direction: column; gap: 14px; font-size: 30px; }
+  .spacer { flex: 1; }
+</style>
+<style>
+  /* Ajouts démo #03 */
+  .vs { display: flex; gap: 24px; }
+  .vs .card { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .vs .q { font-size: 32px; font-weight: 700; }
+  .vs ul { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 26px; color: var(--muted); }
+  .card.red { border-color: var(--red); } .card.green { border-color: var(--green); }
+  .orange { color: var(--orange); } .blue { color: var(--blue); }
+  .bug { display: flex; flex-direction: column; gap: 10px; }
+  .bug .t { font-size: 31px; font-weight: 700; }
+  .bug .d { font-size: 25px; color: var(--muted); line-height: 1.4; }
+  .notions td:first-child { width: 230px; font-weight: 700; color: var(--text); font-size: 28px; }
+  .notions td:nth-child(2) { font-size: 34px; width: 70px; text-align: center; }
+  .notions td:last-child { font-size: 26px; }
+  .arch { display: flex; flex-direction: column; gap: 14px; font-size: 26px; }
+  .arch .row { display: flex; align-items: center; gap: 18px; }
+  .arch .win { flex: none; width: 230px; text-align: center; padding: 22px 10px; border-radius: 18px; border: 2px dashed var(--line); font-family: "Cascadia Code", Consolas, monospace; font-size: 24px; }
+  .arch .box { flex: 1; padding: 22px 26px; border-radius: 18px; border: 2px solid var(--blue); background: rgba(88,166,255,.07); }
+  .arch .box .t { font-size: 29px; font-weight: 700; }
+  .arch .box .d { font-size: 23px; color: var(--muted); margin-top: 4px; font-family: "Cascadia Code", Consolas, monospace; }
+  .arch .box.vol { border-color: var(--purple); background: rgba(210,168,255,.07); }
+  .arch .ar { font-size: 34px; color: var(--muted); }
+  .arch .down { margin-left: 470px; }
+  .docker-zone { border: 2px solid var(--line); border-radius: 24px; padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .zone-label { font-size: 20px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); }
+</style>
+<style>
+  /* Ajouts démo #05 */
+  .shot.light { border-color: #cbd5e1; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  .tools td:first-child { width: 250px; font-weight: 700; color: var(--text); font-size: 29px; }
+  .tools td:nth-child(2) { width: 70px; font-size: 34px; text-align: center; }
+  .tools td:last-child { font-size: 26px; }
+  .flow .node .d code { font-family: "Cascadia Code", Consolas, monospace; }
+  .pair { display: flex; gap: 22px; }
+  .pair > div { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .phone { display: block; margin: 0 auto; width: 600px; border-radius: 24px; }
+  .chk { display: flex; flex-direction: column; gap: 14px; font-size: 28px; }
+  .chk div { display: flex; gap: 16px; align-items: baseline; }
+  .chk b { color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- 1. COUVERTURE -->
+<section class="slide">
+  <div class="kicker">Démonstration #05 · De la théorie à la pratique</div>
+  <h1 style="font-size:84px">Mon API a enfin <span class="red">un visage</span></h1>
+  <p class="lead">Fini le JSON dans Postman : une vraie application avec une page de connexion, un menu et un tableau de bord.</p>
+  <div class="chips">
+    <span class="chip">Vue.js 3</span><span class="chip">Vue Router</span><span class="chip">Tailwind CSS</span>
+    <span class="chip">Vite</span><span class="chip">Laravel 13</span>
+  </div>
+  <div class="spacer"></div>
+  <img class="shot light" src="../capture-2-tableau-de-bord.png" alt="Le tableau de bord de Task Manager">
+  <div class="spacer"></div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span class="next">Swipe →</span></div>
+</section>
+
+<!-- 2. AVANT / APRES -->
+<section class="slide">
+  <div class="kicker">Le problème</div>
+  <h2>Une API, c'est une cuisine sans salle 🍳</h2>
+  <p class="lead">Depuis 4 démos, mon API cuisine très bien… mais pour « goûter », il fallait entrer dans la cuisine avec <b>Postman</b>.</p>
+  <div class="vs">
+    <div class="card red">
+      <div class="q red">Avant · Postman</div>
+      <pre style="font-size:21px;padding:20px 22px">{ <span class="n">"total"</span>: <span class="v">13</span>,
+  <span class="n">"data"</span>: [ { <span class="n">"title"</span>:
+  <span class="s">"Mettre à jour mon CV"</span>,
+  <span class="n">"priority"</span>: <span class="s">"urgent"</span>,
+  <span class="n">"is_overdue"</span>: <span class="k">true</span> } ] }</pre>
+      <ul><li>Lisible par un développeur…</li><li>…pas par un utilisateur</li></ul>
+    </div>
+    <div class="card green">
+      <div class="q green">Après · l'interface</div>
+      <ul>
+        <li>• Un formulaire de connexion</li>
+        <li>• Un menu pour naviguer</li>
+        <li>• « 3 tâches en retard » en gros</li>
+        <li>• Un badge rouge « Urgente »</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip ok">L'interface, c'est la <b>salle du restaurant</b> : le client commande, le serveur va en cuisine (l'API), et rapporte le plat joliment présenté.</div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>2 / 10</span></div>
+</section>
+
+<!-- 3. LES OUTILS -->
+<section class="slide">
+  <div class="kicker">Les outils</div>
+  <h2>4 outils, 4 rôles</h2>
+  <table class="tools">
+    <tr><td>Vue.js</td><td>🧱</td><td>Construit l'écran en <b>composants</b>, comme des briques LEGO : un logo, un menu, une carte… réutilisables partout.</td></tr>
+    <tr><td>Vue Router</td><td>🗺️</td><td>Le <b>plan du site</b> : quelle adresse affiche quelle page, sans recharger.</td></tr>
+    <tr><td>Tailwind CSS</td><td>🎨</td><td>Le style, directement dans le HTML : <code>rounded-xl bg-white p-6</code></td></tr>
+    <tr><td>Vite</td><td>⚡</td><td>Lance l'interface en développement et la prépare pour la mise en ligne.</td></tr>
+  </table>
+  <div class="tip">L'API Laravel ne change <b>pas d'une ligne</b> : l'interface lui envoie les mêmes requêtes que Postman.</div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>3 / 10</span></div>
+</section>
+
+<!-- 4. COMMENT ILS SE PARLENT -->
+<section class="slide">
+  <div class="kicker">Étape 1 · Le facteur</div>
+  <h2>Comment l'écran parle à l'API</h2>
+  <div class="flow">
+    <div class="node"><div class="ico">🖥️</div><div class="t">Navigateur</div><div class="d">l'interface Vue</div></div>
+    <div class="arrow">→</div>
+    <div class="node"><div class="ico">⚡</div><div class="t">Vite</div><div class="d">fait suivre <code>/api</code></div></div>
+    <div class="arrow">→</div>
+    <div class="node hl"><div class="ico">🐘</div><div class="t">API Laravel</div><div class="d">Docker · port 8080</div></div>
+  </div>
+  <pre style="font-size:21px"><span class="file">frontend/src/api.js · version simplifiée</span><span class="k">export async function</span> <span class="f">api</span>(path, { method = <span class="s">'GET'</span>, body } = {}) {
+  <span class="k">const</span> headers = { Accept: <span class="s">'application/json'</span> }
+  <span class="k">const</span> token = tokenStorage.<span class="f">get</span>()
+
+  <span class="c">// Le badge d'accès, exactement comme dans Postman</span>
+  <span class="k">if</span> (token) headers.Authorization = <span class="s">`Bearer ${token}`</span>
+
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`/api${path}`</span>, { method, headers, … })
+  <span class="k">if</span> (res.status === <span class="v">401</span>) <span class="f">onUnauthorized</span>() <span class="c">// → retour connexion</span>
+}</pre>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>4 / 10</span></div>
+</section>
+
+<!-- 5. LA CONNEXION -->
+<section class="slide">
+  <div class="kicker">Étape 2 · Se connecter</div>
+  <h2>La page de connexion</h2>
+  <img class="shot light" src="../capture-1-connexion.png" alt="La page de connexion">
+  <div class="steps">
+    <div class="step"><div class="num">1</div><div class="card"><div class="t">Envoyer e-mail et mot de passe<code>POST /api/login</code></div></div></div>
+    <div class="step"><div class="num">2</div><div class="card"><div class="t">Recevoir le jeton, le garder<code>localStorage</code></div></div></div>
+    <div class="step"><div class="num">3</div><div class="card"><div class="t">L'envoyer à chaque requête<code>Bearer …</code></div></div></div>
+  </div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>5 / 10</span></div>
+</section>
+
+<!-- 6. LE GARDE -->
+<section class="slide">
+  <div class="kicker">Étape 3 · Protéger les pages</div>
+  <h2>Le « garde » : un videur à l'entrée 🚪</h2>
+  <p class="lead">Avant <b>chaque</b> changement de page, le routeur vérifie : as-tu un jeton ? Sinon, direction la connexion.</p>
+  <pre style="font-size:22px"><span class="file">frontend/src/router.js · version simplifiée</span>router.<span class="f">beforeEach</span>(<span class="k">async</span> (to) =&gt; {
+  <span class="k">if</span> (to.meta.requiresAuth &amp;&amp; !auth.hasToken) {
+    <span class="c">// On retient où la personne voulait aller</span>
+    <span class="k">return</span> { name: <span class="s">'login'</span>, query: { redirect: to.fullPath } }
+  }
+  <span class="c">// Page rechargée ? On redemande « qui suis-je ? »</span>
+  <span class="k">if</span> (!auth.user) <span class="k">await</span> auth.<span class="f">loadUser</span>()  <span class="c">// GET /api/me</span>
+})</pre>
+  <div class="tip ok">⚠️ Le garde rend l'écran <b>agréable</b>, pas <b>sûr</b>. La vraie sécurité reste dans l'API : sans jeton valide, elle répond <b>401</b>, quoi qu'il arrive.</div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>6 / 10</span></div>
+</section>
+
+<!-- 7. LE TABLEAU DE BORD -->
+<section class="slide">
+  <div class="kicker">Étape 4 · De vrais chiffres</div>
+  <h2>Le tableau de bord réutilise la démo #04</h2>
+  <img class="shot light" src="carte-chiffres.png" alt="Les 3 cartes : 13 au total, 3 terminées, 3 en retard">
+  <p class="lead">Les filtres de la démo #04 font tout le travail. Avec <b>per_page=1</b>, l'API renvoie une seule tâche… mais aussi le <b>total</b>.</p>
+  <pre style="font-size:23px"><span class="c">// Promise.all : les 3 questions partent EN MÊME TEMPS</span>
+<span class="k">const</span> [all, done, late] = <span class="k">await</span> Promise.<span class="f">all</span>([
+  <span class="f">api</span>(<span class="s">'/tasks?per_page=1'</span>),              <span class="c">// → 13</span>
+  <span class="f">api</span>(<span class="s">'/tasks?status=done&amp;per_page=1'</span>),  <span class="c">// → 3</span>
+  <span class="f">api</span>(<span class="s">'/tasks?overdue=1&amp;per_page=1'</span>),    <span class="c">// → 3</span>
+])</pre>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>7 / 10</span></div>
+</section>
+
+<!-- 8. TELEPHONE -->
+<section class="slide">
+  <div class="kicker">Sur téléphone</div>
+  <h2>Pensée aussi pour le petit écran 📱</h2>
+  <img class="phone" src="../capture-4-telephone.png" alt="La connexion et le tableau de bord sur téléphone">
+  <p class="lead">Le menu se cache derrière le bouton <b>☰</b>, et les cartes s'empilent. Avec Tailwind, une seule classe suffit : <code style="white-space:nowrap">sm:grid-cols-3</code> = « 3 colonnes, mais seulement sur un écran assez large ».</p>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>8 / 10</span></div>
+</section>
+
+<!-- 9. CE QUE J'AI VERIFIE / APPRIS -->
+<section class="slide">
+  <div class="kicker">Ce que j'ai appris</div>
+  <h2>Se déconnecter, ce n'est pas juste « oublier »</h2>
+  <p class="lead">Effacer le jeton du navigateur ne suffit pas : s'il a été copié, il marche <b>encore</b>. Il faut que l'<b>API le détruise</b>.</p>
+  <pre style="font-size:24px"><span class="c">1. Connexion       </span>→ jeton reçu, tableau de bord <span class="green">✔</span>
+<span class="c">2. Déconnexion     </span>→ POST /api/logout, jeton effacé <span class="green">✔</span>
+<span class="c">3. Ancien jeton ?  </span>→ GET /api/me  <span class="red">401</span> <span class="green">✔ refusé</span></pre>
+  <div class="card bug">
+    <div class="t">🧪 Testé aussi</div>
+    <div class="chk">
+      <div><span class="green">✔</span><span>Mauvais mot de passe → <b>« Identifiants incorrects. »</b></span></div>
+      <div><span class="green">✔</span><span>Tableau de bord sans connexion → <b>renvoi à la connexion</b></span></div>
+      <div><span class="green">✔</span><span>Écran de téléphone (390 px) → <b>tout tient</b></span></div>
+      <div><span class="green">✔</span><span>GitHub construit l'interface <b>à chaque envoi</b></span></div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>9 / 10</span></div>
+</section>
+
+<!-- 10. LECONS -->
+<section class="slide">
+  <div class="kicker">À retenir</div>
+  <h2>3 leçons de cette démo</h2>
+  <div class="lessons">
+    <div class="lesson"><div class="num">1</div><div><div class="t">Une bonne API se réutilise</div><div class="d">L'interface n'a demandé aucune modification côté Laravel.</div></div></div>
+    <div class="lesson"><div class="num">2</div><div><div class="t">L'écran guide, l'API protège</div><div class="d">Le garde du routeur est un confort ; la sécurité, c'est le 401.</div></div></div>
+    <div class="lesson"><div class="num">3</div><div><div class="t">Penser petit écran dès le début</div><div class="d">Plus simple que de tout refaire à la fin.</div></div></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="card cta">
+    <div>🔗 <b>Le code complet est sur GitHub</b> (lien en commentaire)</div>
+    <div>🚀 <b>La suite :</b> le tableau des tâches, avec filtres et formulaires. <span style="color:var(--muted)">Abonne-toi pour suivre !</span></div>
+    <div>♻️ <b>Partage</b> si ça peut aider quelqu'un qui apprend</div>
+  </div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>10 / 10</span></div>
+</section>
+
+<script>
+  // Aperçu d'une seule diapositive : carrousel.html#3
+  var n = parseInt(location.hash.slice(1), 10);
+  if (n) document.querySelectorAll('.slide').forEach(function (s, i) {
+    if (i !== n - 1) s.style.display = 'none';
+  });
+</script>
+</body>
+</html>
