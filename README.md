@@ -10,6 +10,47 @@
 | **#02** | Authentification | Laravel Sanctum, jetons, relations, Policies, 401 vs 403 |
 | **#03** | Docker | Image, conteneur, Dockerfile, docker-compose, volumes, ports |
 | **#04** | Priorités, filtres, pagination | Enums PHP, migration de données, scopes, `when()`, pagination |
+| **#05** | Interface Vue.js | Vue 3, Vue Router, Tailwind CSS, connexion par jeton, pages protégées |
+
+## L'interface web (démo #05)
+
+L'API a maintenant un visage : une application **Vue.js** dans le dossier [`frontend/`](frontend).
+
+| Page de connexion | Tableau de bord |
+|---|---|
+| ![Connexion](captures/demo-05/capture-1-connexion.png) | ![Tableau de bord](captures/demo-05/capture-2-tableau-de-bord.png) |
+
+Prérequis : [Node.js](https://nodejs.org/) 20 ou plus, et l'API lancée (avec Docker ou `php artisan serve`).
+
+```bash
+cd frontend
+npm install
+npm run dev          # → http://localhost:5173
+```
+
+Par défaut, l'interface parle à l'API sur le port **8000** (`php artisan serve`). Pour utiliser l'API de **Docker** (port 8080), créer le fichier `frontend/.env.local` :
+
+```env
+API_URL=http://127.0.0.1:8080
+```
+
+**Comment l'interface parle à l'API :**
+
+```
+Navigateur ── localhost:5173 ──▶ Vite (l'interface Vue)
+                                   │  /api/...  (le « proxy » fait suivre)
+                                   ▼
+                                 API Laravel (8000 ou 8080)
+```
+
+| Fichier | Rôle |
+|---|---|
+| [`frontend/src/api.js`](frontend/src/api.js) | Le « facteur » : envoie chaque requête avec le jeton |
+| [`frontend/src/auth.js`](frontend/src/auth.js) | Se connecter, se déconnecter, savoir qui est connecté |
+| [`frontend/src/router.js`](frontend/src/router.js) | Le plan du site, et le « garde » qui protège les pages |
+| [`frontend/src/layouts/AppLayout.vue`](frontend/src/layouts/AppLayout.vue) | Le cadre : menu à gauche et barre du haut |
+| [`frontend/src/views/`](frontend/src/views) | Les pages : connexion, tableau de bord, tâches |
+| [`frontend/vite.config.js`](frontend/vite.config.js) | Le proxy vers l'API |
 
 ## Démarrage rapide avec Docker (démo #03)
 
@@ -115,6 +156,8 @@ La réponse est **paginée** : les tâches sont dans `data`, accompagnées des i
 | MySQL (XAMPP ou Docker) | Base de données |
 | Docker + Docker Compose | Lancer tout le projet en une commande |
 | Eloquent ORM | Accès aux données et relations |
+| Vue.js 3 + Vue Router | Interface web (démo #05) |
+| Tailwind CSS | Le style de l'interface |
 | PHPUnit + GitHub Actions | Tests automatisés à chaque push |
 | Postman | Tests manuels de l'API |
 
@@ -228,6 +271,7 @@ php artisan test
 
 La suite de la série : transformer cette API en **application complète**.
 
-- Une interface web : connexion, liste des tâches, formulaires
-- Un tableau de bord : nombre de tâches, terminées, en retard
+- ~~Une interface web : connexion et menu~~ ✅ démo #05
+- Le tableau des tâches : liste, filtres, formulaires (démo #06)
+- Un tableau de bord complet avec graphique (démo #07)
 - La mise en ligne

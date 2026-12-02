@@ -1,0 +1,20 @@
+/*
+| Tailwind CSS : au lieu d'écrire du CSS dans un fichier à part,
+| on met de petites classes directement dans le HTML.
+|   class="rounded-xl bg-white p-6"  →  coins arrondis, fond blanc, marge intérieure
+*/
+@import "tailwindcss";
+
+/* Les couleurs de MA marque, utilisables partout : bg-brand-500, text-brand-600… */
+@theme {
+  --color-brand-50: #fff4f0;
+  --color-brand-100: #ffe4da;
+  --color-brand-500: #f0532d;
+  --color-brand-600: #d9431f;
+  --color-brand-700: #b53517;
+  --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  @apply bg-slate-50 text-slate-800 antialiased;
+}
