@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Carrousel filtres et pagination</title>
+<style>
+  @page { size: 1080px 1350px; margin: 0; }
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --line: #2a313c;
+    --text: #e6edf3;
+    --muted: #9da7b3;
+    --red: #ff2d20;
+    --green: #3fb950;
+    --blue: #58a6ff;
+    --yellow: #f2cc60;
+    --purple: #d2a8ff;
+    --orange: #ffa657;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .slide {
+    width: 1080px; height: 1350px;
+    padding: 90px 80px 120px;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; gap: 36px;
+    page-break-after: always; break-after: page;
+    background:
+      radial-gradient(900px 500px at 110% -10%, rgba(255,45,32,.16), transparent 60%),
+      var(--bg);
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+
+  /* Pied de page */
+  .foot {
+    position: absolute; left: 80px; right: 80px; bottom: 50px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 24px; color: var(--muted);
+  }
+  .foot b { color: var(--text); font-weight: 600; }
+  .foot .next { color: var(--red); font-weight: 700; }
+
+  /* Typo */
+  .kicker { font-size: 24px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+  h1 { font-size: 92px; line-height: 1.02; font-weight: 800; letter-spacing: -.02em; }
+  h2 { font-size: 62px; line-height: 1.08; font-weight: 800; letter-spacing: -.015em; }
+  .lead { font-size: 34px; line-height: 1.4; color: var(--muted); }
+  .lead b, p b { color: var(--text); }
+  p { font-size: 30px; line-height: 1.45; color: var(--muted); }
+  .red { color: var(--red); } .green { color: var(--green); }
+
+  /* Composants */
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 32px 36px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 14px; }
+  .chip { font-size: 26px; font-weight: 600; padding: 12px 24px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); }
+  .tip { font-size: 28px; line-height: 1.4; color: var(--text); border-left: 6px solid var(--red); padding: 18px 28px; background: rgba(255,45,32,.08); border-radius: 0 16px 16px 0; }
+  .tip.ok { border-color: var(--green); background: rgba(63,185,80,.08); }
+
+  /* Code */
+  pre {
+    font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+    font-size: 26px; line-height: 1.5;
+    background: #010409; border: 2px solid var(--line); border-radius: 20px;
+    padding: 28px 32px; white-space: pre; color: var(--text);
+  }
+  /* Pas de ligatures : "->" et "=>" doivent rester tels qu'on les tape */
+  pre, code, .verb, .msg { font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
+  pre .file { display: block; font-size: 20px; color: var(--muted); margin-bottom: 12px; font-family: "Segoe UI", sans-serif; }
+  .k { color: #ff7b72; } .s { color: #a5d6ff; } .f { color: var(--purple); }
+  .c { color: #8b949e; } .v { color: var(--orange); } .n { color: #79c0ff; }
+
+  /* Captures */
+  .shot { width: 100%; border-radius: 18px; border: 2px solid var(--line); display: block; }
+  .label { font-size: 22px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: -20px; }
+
+  /* Verbes HTTP */
+  .verb { display: inline-block; min-width: 150px; font-family: "Cascadia Code", Consolas, monospace; font-weight: 700; font-size: 26px; }
+  .GET { color: var(--green); } .POST { color: var(--yellow); } .PUT { color: var(--blue); }
+  .PATCH { color: var(--purple); } .DELETE { color: var(--red); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 27px; }
+  td { padding: 17px 20px; border-bottom: 2px solid var(--line); }
+  td code { font-family: "Cascadia Code", Consolas, monospace; font-size: 25px; }
+  td:last-child { color: var(--muted); }
+
+  /* Schéma API */
+  .flow { display: flex; align-items: center; gap: 16px; }
+  .node { flex: 1; text-align: center; padding: 30px 14px; border-radius: 22px; border: 2px solid var(--line); background: var(--card); }
+  .node .ico { font-size: 56px; }
+  .node .t { font-size: 30px; font-weight: 700; margin-top: 8px; }
+  .node .d { font-size: 22px; color: var(--muted); margin-top: 4px; }
+  .node.hl { border-color: var(--red); }
+  .arrow { font-size: 44px; color: var(--muted); }
+  .msg { display: flex; justify-content: space-between; gap: 20px; font-family: "Cascadia Code", Consolas, monospace; font-size: 24px; }
+  .msg div { flex: 1; padding: 18px 22px; border-radius: 16px; background: #010409; border: 2px solid var(--line); }
+
+  /* Étapes MVC */
+  .steps { display: flex; flex-direction: column; gap: 18px; }
+  .step { display: flex; align-items: center; gap: 28px; }
+  .num { flex: none; width: 72px; height: 72px; border-radius: 50%; background: var(--red); color: #fff; font-size: 34px; font-weight: 800; display: grid; place-items: center; }
+  .step .card { flex: 1; padding: 22px 30px; }
+  .step .t { font-size: 32px; font-weight: 700; }
+  .step .t code { font-family: "Cascadia Code", Consolas, monospace; font-size: 24px; color: var(--muted); font-weight: 400; margin-left: 10px; }
+  .step .d { font-size: 25px; color: var(--muted); margin-top: 4px; }
+  .down { margin-left: 22px; font-size: 30px; color: var(--muted); line-height: .6; }
+
+  .lessons { display: flex; flex-direction: column; gap: 30px; margin-top: 20px; }
+  .lesson { display: flex; gap: 30px; align-items: center; }
+  .lesson > div:last-child { flex: 1; }
+  .lesson .num { width: 88px; height: 88px; font-size: 42px; }
+  .lesson .t { font-size: 40px; font-weight: 700; line-height: 1.2; }
+  .lesson .d { font-size: 30px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+  .cta { display: flex; flex-direction: column; gap: 14px; font-size: 30px; }
+  .spacer { flex: 1; }
+</style>
+<style>
+  /* Ajouts démo #03 */
+  .vs { display: flex; gap: 24px; }
+  .vs .card { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .vs .q { font-size: 32px; font-weight: 700; }
+  .vs ul { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 26px; color: var(--muted); }
+  .card.red { border-color: var(--red); } .card.green { border-color: var(--green); }
+  .orange { color: var(--orange); } .blue { color: var(--blue); }
+  .bug { display: flex; flex-direction: column; gap: 10px; }
+  .bug .t { font-size: 31px; font-weight: 700; }
+  .bug .d { font-size: 25px; color: var(--muted); line-height: 1.4; }
+  .notions td:first-child { width: 230px; font-weight: 700; color: var(--text); font-size: 28px; }
+  .notions td:nth-child(2) { font-size: 34px; width: 70px; text-align: center; }
+  .notions td:last-child { font-size: 26px; }
+  .arch { display: flex; flex-direction: column; gap: 14px; font-size: 26px; }
+  .arch .row { display: flex; align-items: center; gap: 18px; }
+  .arch .win { flex: none; width: 230px; text-align: center; padding: 22px 10px; border-radius: 18px; border: 2px dashed var(--line); font-family: "Cascadia Code", Consolas, monospace; font-size: 24px; }
+  .arch .box { flex: 1; padding: 22px 26px; border-radius: 18px; border: 2px solid var(--blue); background: rgba(88,166,255,.07); }
+  .arch .box .t { font-size: 29px; font-weight: 700; }
+  .arch .box .d { font-size: 23px; color: var(--muted); margin-top: 4px; font-family: "Cascadia Code", Consolas, monospace; }
+  .arch .box.vol { border-color: var(--purple); background: rgba(210,168,255,.07); }
+  .arch .ar { font-size: 34px; color: var(--muted); }
+  .arch .down { margin-left: 470px; }
+  .docker-zone { border: 2px solid var(--line); border-radius: 24px; padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .zone-label { font-size: 20px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); }
+</style>
+<style>
+  /* Ajouts démo #04 */
+  .badge { display: inline-block; font-size: 23px; font-weight: 700; padding: 6px 16px; border-radius: 10px; font-family: "Segoe UI", sans-serif; }
+  .b-low { background: rgba(157,167,179,.16); color: #c9d1d9; }
+  .b-med { background: rgba(255,166,87,.16); color: var(--orange); }
+  .b-urg { background: rgba(255,45,32,.18); color: #ff7b72; }
+  .b-todo { background: rgba(157,167,179,.16); color: #c9d1d9; }
+  .b-prog { background: rgba(88,166,255,.16); color: var(--blue); }
+  .b-done { background: rgba(63,185,80,.16); color: var(--green); }
+  .b-late { background: rgba(255,45,32,.18); color: #ff7b72; }
+  .fields td:first-child { width: 220px; font-family: "Cascadia Code", Consolas, monospace; font-size: 26px; color: var(--text); }
+  .fields td:last-child { color: var(--text); }
+  .fields td .badge { margin: 4px 6px 4px 0; }
+  .filters td:first-child { width: 430px; }
+  .filters td:first-child code { color: var(--blue); }
+  .mini { display: flex; flex-direction: column; gap: 12px; }
+  .task { display: flex; align-items: center; gap: 14px; padding: 18px 24px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); font-size: 26px; }
+  .task .ti { flex: 1; font-weight: 600; }
+  .task .dt { font-family: "Cascadia Code", Consolas, monospace; font-size: 22px; color: var(--muted); }
+  .sql { font-size: 21px; padding: 24px 26px; }
+  .pages { display: flex; gap: 14px; justify-content: center; }
+  .pg { width: 84px; height: 84px; border-radius: 18px; border: 2px solid var(--line); background: var(--card); display: grid; place-items: center; font-size: 34px; font-weight: 700; color: var(--muted); }
+  .pg.on { background: var(--red); border-color: var(--red); color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- 1. COUVERTURE -->
+<section class="slide">
+  <div class="spacer"></div>
+  <div class="kicker">Démonstration #04 · De la théorie à la pratique</div>
+  <h1>Mon API apprend à <span class="red">trier</span> mes tâches</h1>
+  <p class="lead">Priorités, statuts, dates limites, <b>filtres</b> et <b>pagination</b> : demander exactement ce qu'on veut, et rien de plus.</p>
+  <div class="chips">
+    <span class="chip">Laravel 13</span><span class="chip">Enums PHP</span><span class="chip">Migration</span>
+    <span class="chip">Filtres</span><span class="chip">Pagination</span><span class="chip">PHPUnit</span>
+  </div>
+  <div class="spacer"></div>
+  <pre><span class="c"># « Mes tâches urgentes en retard »</span>
+<span class="GET">GET</span> /api/tasks<span class="v">?priority=</span><span class="s">urgent</span><span class="v">&amp;overdue=</span><span class="s">1</span>
+
+<span class="green">200 OK</span>   <span class="n">"total"</span>: <span class="v">2</span></pre>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span class="next">Swipe →</span></div>
+</section>
+
+<!-- 2. LE PROBLEME -->
+<section class="slide">
+  <div class="kicker">Le problème</div>
+  <h2>500 tâches affichées d'un coup ? 😵</h2>
+  <p class="lead">Jusqu'ici, mon API renvoyait <b>toutes</b> les tâches, sans ordre ni tri. Impossible de s'y retrouver.</p>
+  <div class="vs">
+    <div class="card">
+      <div class="q">🛍️ Un site de shopping</div>
+      <ul>
+        <li>• Tu filtres : taille, couleur, prix</li>
+        <li>• Tu tries : du moins cher au plus cher</li>
+        <li>• Tu cherches : « basket blanche »</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="q">🔎 Google</div>
+      <ul>
+        <li>• 10 millions de résultats…</li>
+        <li>• …mais seulement 10 par page</li>
+        <li>• Page 1, page 2, page 3…</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tip ok">J'ai fait pareil pour mes tâches : <b>filtrer</b>, <b>trier</b>, <b>chercher</b> et découper la liste <b>en pages</b>.</div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>2 / 10</span></div>
+</section>
+
+<!-- 3. LES NOUVEAUX CHAMPS -->
+<section class="slide">
+  <div class="kicker">Étape 1 · La tâche s'enrichit</div>
+  <h2>3 nouveaux champs… et un 4ᵉ calculé</h2>
+  <table class="fields">
+    <tr><td>priority</td><td><span class="badge b-low">low</span><span class="badge b-med">medium</span><span class="badge b-urg">urgent</span></td></tr>
+    <tr><td>status</td><td><span class="badge b-todo">todo</span><span class="badge b-prog">in_progress</span><span class="badge b-done">done</span></td></tr>
+    <tr><td>due_date</td><td>une date (<code>2026-12-31</code>) ou rien</td></tr>
+    <tr><td>is_overdue</td><td><span class="badge b-late">en retard</span> = date passée <b>et</b> pas terminée</td></tr>
+  </table>
+  <div class="card">
+    <p><b>🍽️ Un « enum », c'est un menu de restaurant.</b> On ne peut commander que ce qui est écrit. Impossible d'enregistrer une priorité « super-urgente » par erreur.</p>
+  </div>
+  <pre><span class="k">enum</span> <span class="f">TaskPriority</span>: <span class="k">string</span> {
+    <span class="k">case</span> Low    = <span class="s">'low'</span>;
+    <span class="k">case</span> Medium = <span class="s">'medium'</span>;
+    <span class="k">case</span> Urgent = <span class="s">'urgent'</span>;
+}</pre>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>3 / 10</span></div>
+</section>
+
+<!-- 4. LA MIGRATION -->
+<section class="slide">
+  <div class="kicker">Étape 2 · Ne rien perdre</div>
+  <h2>Faire évoluer la base sans effacer les données</h2>
+  <p class="lead">L'ancien champ <b>« terminée : oui/non »</b> devient <b>« statut »</b>. Mais des tâches existent déjà : il faut les <b>convertir</b>.</p>
+  <pre><span class="file">database/migrations/…_add_priority_status_due_date_to_tasks_table.php · version simplifiée</span><span class="c">// 1. Ajouter les nouvelles colonnes</span>
+<span class="f">$table</span>-&gt;<span class="f">string</span>(<span class="s">'priority'</span>)-&gt;<span class="f">default</span>(<span class="s">'medium'</span>);
+<span class="f">$table</span>-&gt;<span class="f">string</span>(<span class="s">'status'</span>)-&gt;<span class="f">default</span>(<span class="s">'todo'</span>);
+<span class="f">$table</span>-&gt;<span class="f">date</span>(<span class="s">'due_date'</span>)-&gt;<span class="f">nullable</span>();
+
+<span class="c">// 2. Recopier l'ancienne information</span>
+DB::<span class="f">table</span>(<span class="s">'tasks'</span>)-&gt;<span class="f">where</span>(<span class="s">'completed'</span>, <span class="k">true</span>)
+    -&gt;<span class="f">update</span>([<span class="s">'status'</span> =&gt; <span class="s">'done'</span>]);
+
+<span class="c">// 3. SEULEMENT ENSUITE, supprimer l'ancienne</span>
+<span class="f">$table</span>-&gt;<span class="f">dropColumn</span>(<span class="s">'completed'</span>);</pre>
+  <div class="msg"><div><span class="c">avant</span>  completed = <span class="v">1</span></div><div><span class="c">après</span>  status = <span class="s">"done"</span> <span class="green">✔</span></div></div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>4 / 10</span></div>
+</section>
+
+<!-- 5. LES FILTRES -->
+<section class="slide">
+  <div class="kicker">Étape 3 · Les filtres</div>
+  <h2>On pose la question dans l'adresse</h2>
+  <p class="lead">Tout ce qui suit le <b>?</b> dans l'URL, ce sont des <b>paramètres</b>. On peut les combiner avec <b>&amp;</b>.</p>
+  <table class="filters">
+    <tr><td><code>?status=in_progress</code></td><td>mes tâches en cours</td></tr>
+    <tr><td><code>?priority=urgent</code></td><td>seulement les urgentes</td></tr>
+    <tr><td><code>?overdue=1</code></td><td>seulement celles en retard</td></tr>
+    <tr><td><code>?search=linkedin</code></td><td>un mot dans le titre</td></tr>
+    <tr><td><code>?sort=due_date</code></td><td>la date la plus proche d'abord</td></tr>
+  </table>
+  <pre style="font-size:23px"><span class="c">// when() : le filtre est ajouté SEULEMENT s'il est demandé</span>
+<span class="f">$user</span>-&gt;<span class="f">tasks</span>()
+  -&gt;<span class="f">when</span>(<span class="f">$status</span>, <span class="k">fn</span>(<span class="f">$q</span>) =&gt; <span class="f">$q</span>-&gt;<span class="f">where</span>(<span class="s">'status'</span>, <span class="f">$status</span>))
+  -&gt;<span class="f">when</span>(<span class="f">$priority</span>, <span class="k">fn</span>(<span class="f">$q</span>) =&gt; <span class="f">$q</span>-&gt;<span class="f">where</span>(<span class="s">'priority'</span>, …))
+  -&gt;<span class="f">when</span>(<span class="f">$overdue</span>, <span class="k">fn</span>(<span class="f">$q</span>) =&gt; <span class="f">$q</span>-&gt;<span class="f">overdue</span>())
+  -&gt;<span class="f">paginate</span>(<span class="v">10</span>);</pre>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>5 / 10</span></div>
+</section>
+
+<!-- 6. LA PAGINATION -->
+<section class="slide">
+  <div class="kicker">Étape 4 · La pagination</div>
+  <h2>Une page à la fois, comme un livre 📖</h2>
+  <p class="lead">Au lieu de tout envoyer, l'API envoie <b>10 tâches</b>, plus les infos pour <b>tourner la page</b>.</p>
+  <div class="pages"><div class="pg on">1</div><div class="pg">2</div></div>
+  <div class="label">Ma capture Postman · page 1</div>
+  <img class="shot" src="pagination-req.png" alt="Requête GET /tasks, 200 OK">
+  <img class="shot" src="pagination.png" alt="total 12, per_page 10, next_page_url page=2">
+  <div class="tip ok"><b>12 tâches</b> au total, <b>10</b> par page, et l'adresse de la <b>page suivante</b> est fournie toute prête.</div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>6 / 10</span></div>
+</section>
+
+<!-- 7. LES FILTRES EN VRAI -->
+<section class="slide">
+  <div class="kicker">Dans Postman</div>
+  <h2>Les filtres, en vrai</h2>
+  <div class="label">« Mes tâches urgentes ET en retard »</div>
+  <img class="shot" src="urgentes-req.png" alt="GET /tasks?priority=urgent&overdue=1, 200 OK">
+  <div class="mini">
+    <div class="task"><span class="ti">Mettre à jour mon CV</span><span class="badge b-urg">urgent</span><span class="badge b-prog">en cours</span><span class="badge b-late">en retard</span></div>
+    <div class="task"><span class="ti">Répondre aux commentaires LinkedIn</span><span class="badge b-urg">urgent</span><span class="badge b-todo">à faire</span><span class="badge b-late">en retard</span></div>
+  </div>
+  <div class="label">« Le mot linkedin »</div>
+  <img class="shot" src="recherche-req.png" alt="GET /tasks?search=linkedin, 200 OK">
+  <div class="mini">
+    <div class="task"><span class="ti">Répondre aux commentaires LinkedIn</span><span class="dt">30/11</span></div>
+    <div class="task"><span class="ti">Préparer mon post LinkedIn</span><span class="dt">04/12</span></div>
+  </div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>7 / 10</span></div>
+</section>
+
+<!-- 8. CREER + 422 -->
+<section class="slide">
+  <div class="kicker">Dans Postman</div>
+  <h2>Créer une tâche… et se faire refuser</h2>
+  <div class="label">201 · la tâche avec ses nouveaux champs</div>
+  <img class="shot" src="creer.png" alt="POST /tasks : 201 Created avec priority, status, due_date, is_overdue">
+  <div class="label">422 · une valeur hors du « menu »</div>
+  <img class="shot" src="422.png" alt="GET /tasks?status=fini">
+  <img class="shot" src="422-res.png" alt="La valeur du champ statut est invalide.">
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>8 / 10</span></div>
+</section>
+
+<!-- 9. LES PIEGES -->
+<section class="slide">
+  <div class="kicker">Ce que j'ai appris</div>
+  <h2>2 parenthèses qui protègent les données</h2>
+  <p class="lead">La recherche cherche dans le titre <b>OU</b> la description. Sans parenthèses, le <b>OR</b> laisse passer les tâches des <b>autres</b> !</p>
+  <pre class="sql"><span class="red">✗</span> user_id = <span class="v">1</span> <span class="k">AND</span> title LIKE <span class="s">'%linkedin%'</span> <span class="k red">OR</span> description LIKE …
+<span class="green">✓</span> user_id = <span class="v">1</span> <span class="k">AND</span> <span class="v">(</span>title LIKE <span class="s">'%linkedin%'</span> <span class="k">OR</span> description LIKE …<span class="v">)</span></pre>
+  <div class="tip ok">Un test vérifie que la recherche <b>ne montre jamais</b> les tâches d'un autre. J'ai enlevé les parenthèses exprès : le test a bien échoué. ✅</div>
+  <div class="card bug">
+    <div class="t">🐛 Et une erreur 500 pendant mes captures…</div>
+    <div class="d">Mon code était neuf, mais ma base XAMPP était restée à l'ancienne version : <code>Unknown column 'priority'</code>. Quand on change le code, on met aussi la base à jour : <b style="color:var(--text)">php artisan migrate</b>. Docker, lui, l'a fait tout seul au démarrage.</div>
+  </div>
+  <div class="msg"><div><span class="green">✔</span> 30 tests passés · 93 vérifications</div></div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>9 / 10</span></div>
+</section>
+
+<!-- 10. LECONS -->
+<section class="slide">
+  <div class="kicker">À retenir</div>
+  <h2>3 leçons de cette démo</h2>
+  <div class="lessons">
+    <div class="lesson"><div class="num">1</div><div><div class="t">Ne jamais tout renvoyer</div><div class="d">Filtres et pagination : on demande ce dont on a besoin.</div></div></div>
+    <div class="lesson"><div class="num">2</div><div><div class="t">Les données d'abord</div><div class="d">Une migration convertit l'existant avant de supprimer quoi que ce soit.</div></div></div>
+    <div class="lesson"><div class="num">3</div><div><div class="t">La sécurité tient à un détail</div><div class="d">Deux parenthèses… et un test pour les surveiller.</div></div></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="card cta">
+    <div>🔗 <b>Le code complet est sur GitHub</b> (lien en commentaire)</div>
+    <div>🚀 <b>La suite :</b> donner un <b>visage</b> à cette API, avec un vrai écran. <span style="color:var(--muted)">Abonne-toi pour suivre !</span></div>
+    <div>♻️ <b>Partage</b> si ça peut aider quelqu'un qui apprend</div>
+  </div>
+  <div class="foot"><span><b>Francine Savi</b> · Task Manager</span><span>10 / 10</span></div>
+</section>
+
+<script>
+  // Aperçu d'une seule diapositive : carrousel.html#3
+  var n = parseInt(location.hash.slice(1), 10);
+  if (n) document.querySelectorAll('.slide').forEach(function (s, i) {
+    if (i !== n - 1) s.style.display = 'none';
+  });
+</script>
+</body>
+</html>
