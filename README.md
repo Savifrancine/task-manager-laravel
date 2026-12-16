@@ -11,6 +11,7 @@
 | **#03** | Docker | Image, conteneur, Dockerfile, docker-compose, volumes, ports |
 | **#04** | Priorités, filtres, pagination | Enums PHP, migration de données, scopes, `when()`, pagination |
 | **#05** | Interface Vue.js | Vue 3, Vue Router, Tailwind CSS, connexion par jeton, pages protégées |
+| **#06** | Le tableau des tâches | Composants, filtres dans l'URL, `<dialog>`, formulaires, erreurs 422, pagination |
 
 ## L'interface web (démo #05)
 
@@ -19,6 +20,12 @@ L'API a maintenant un visage : une application **Vue.js** dans le dossier [`fron
 | Page de connexion | Tableau de bord |
 |---|---|
 | ![Connexion](captures/demo-05/capture-1-connexion.png) | ![Tableau de bord](captures/demo-05/capture-2-tableau-de-bord.png) |
+
+**Démo #06 — Le tableau des tâches :** onglets de statut, recherche, filtres, tri, pagination, et une fenêtre pour créer ou modifier une tâche. Les filtres sont rangés dans l'adresse (`/taches?status=in_progress&page=2`) : on peut recharger la page ou partager le lien.
+
+| Mes tâches | Nouvelle tâche |
+|---|---|
+| ![Mes tâches](captures/demo-06/capture-1-liste.png) | ![Nouvelle tâche](captures/demo-06/capture-3-nouvelle-tache.png) |
 
 Prérequis : [Node.js](https://nodejs.org/) 20 ou plus, et l'API lancée (avec Docker ou `php artisan serve`).
 
@@ -50,6 +57,8 @@ Navigateur ── localhost:5173 ──▶ Vite (l'interface Vue)
 | [`frontend/src/router.js`](frontend/src/router.js) | Le plan du site, et le « garde » qui protège les pages |
 | [`frontend/src/layouts/AppLayout.vue`](frontend/src/layouts/AppLayout.vue) | Le cadre : menu à gauche et barre du haut |
 | [`frontend/src/views/`](frontend/src/views) | Les pages : connexion, tableau de bord, tâches |
+| [`frontend/src/components/`](frontend/src/components) | Les briques : badges, formulaire, confirmation, pagination |
+| [`frontend/src/labels.js`](frontend/src/labels.js) | Les mots et couleurs de chaque priorité et statut |
 | [`frontend/vite.config.js`](frontend/vite.config.js) | Le proxy vers l'API |
 
 ## Démarrage rapide avec Docker (démo #03)
@@ -272,6 +281,6 @@ php artisan test
 La suite de la série : transformer cette API en **application complète**.
 
 - ~~Une interface web : connexion et menu~~ ✅ démo #05
-- Le tableau des tâches : liste, filtres, formulaires (démo #06)
+- ~~Le tableau des tâches : liste, filtres, formulaires~~ ✅ démo #06
 - Un tableau de bord complet avec graphique (démo #07)
 - La mise en ligne

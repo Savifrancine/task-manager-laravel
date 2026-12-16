@@ -11,7 +11,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import { auth } from '../auth'
+import { formatDate } from '../labels'
 import AppIcon from '../components/AppIcon.vue'
+import TaskBadge from '../components/TaskBadge.vue'
 
 const loading = ref(true)
 const error = ref('')
@@ -28,13 +30,6 @@ const cards = computed(() => [
   { label: 'En retard', value: stats.value.overdue, icon: 'alert', color: 'bg-red-50 text-red-600', hint: stats.value.overdue ? 'À rattraper en priorité' : 'Rien en retard, bravo !' },
 ])
 
-const priorityLabels = { low: 'Basse', medium: 'Moyenne', urgent: 'Urgente' }
-const priorityColors = {
-  low: 'bg-slate-100 text-slate-600',
-  medium: 'bg-amber-50 text-amber-700',
-  urgent: 'bg-red-50 text-red-700',
-}
-const formatDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 
 // onMounted : exécuté quand la page s'affiche
 onMounted(async () => {
@@ -90,11 +85,9 @@ onMounted(async () => {
       <ul v-if="lateTasks.length" class="divide-y divide-slate-100">
         <li v-for="task in lateTasks" :key="task.id" class="flex flex-wrap items-center gap-3 px-5 py-3.5">
           <span class="min-w-0 flex-1 font-medium text-slate-800">{{ task.title }}</span>
-          <span class="rounded-md px-2 py-0.5 text-xs font-semibold" :class="priorityColors[task.priority]">
-            {{ priorityLabels[task.priority] }}
-          </span>
+          <TaskBadge kind="priority" :value="task.priority" />
           <span class="flex items-center gap-1 text-sm text-red-600">
-            <AppIcon name="clock" class="size-4" /> {{ formatDate(task.due_date) }}
+            <AppIcon name="clock" class="size-4" /> {{ formatDate(task.due_date, { year: false }) }}
           </span>
         </li>
       </ul>
